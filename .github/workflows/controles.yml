@@ -1,0 +1,38 @@
+# Copiar a .github/workflows/controles.yml en cada repo de clase B o D.
+#
+# El id del job (`controles`) es parte del contrato con el ruleset de la organización,
+# que exige "controles / Secretos", "controles / Dependencias", "controles / SAST" y
+# "controles / Tests". No lo renombres ni le pongas `name:`.
+#
+# En pull_request NO se filtra por paths: el check es obligatorio y uno requerido que no
+# corre deja el PR bloqueado. En push a la rama por defecto sí ignoramos cambios que tocan
+# solo documentación (README.md, CHANGELOG.md), donde no hay check requerido que satisfacer.
+
+name: Controles
+
+on:
+  pull_request:
+  push:
+    branches: [master] # la rama por defecto del repo
+    paths-ignore:
+      - "README.md"
+      - "CHANGELOG.md"
+
+concurrency:
+  group: controles-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  controles:
+    uses: chequeado/ci-controles/.github/workflows/controles.yml@main
+    # Todos los inputs son opcionales:
+    # with:
+    #   working-directory: app          # si el proyecto no está en la raíz
+    #   python-version: "3.12"          # si no, .python-version o 3.12
+    #   node-version: "22"              # si no, .nvmrc / .node-version o LTS
+    #   tests-command: make test        # reemplaza la detección de tests
+    #   exclude: "legacy/, *.pb.js"     # rutas extra que SAST no analiza
+    #   allow-sensitive: "apps/web/.env.production"  # sensibles justificados (sin secretos)
